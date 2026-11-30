@@ -1,0 +1,77 @@
+# ============================================================
+# ReClaim: Docker Compose
+# 4 containers on one private network:
+#   web        -> ReClaim PHP app (built from our Dockerfile)    http://localhost:8080
+#   db         -> MySQL 8 database
+#   phpmyadmin -> database viewer                                http://localhost:8081
+#   mailpit    -> test email inbox (reset links, notifications)  http://localhost:8025
+# Start:  docker compose up -d --build
+# ============================================================
+
+services:
+  web:
+    build: .
+    image: reclaim-web:latest
+    container_name: reclaim-web
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM: no-reply@reclaim.local
+      APP_URL: http://localhost:${APP_PORT:-8080}      # used for links inside emails
+      PMA_URL: http://localhost:${PMA_PORT:-8081}
+    volumes:
+      - uploads:/var/www/html/uploads                  # uploaded photos survive rebuilds
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: reclaim-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Manila
+    volumes:
+      - db_data:/var/lib/mysql                                        # database files
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro   # tables + demo data on first run
+    healthcheck:                               # 127.0.0.1 = TCP check, passes only when MySQL is fully started
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: reclaim-phpmyadmin
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: reclaim-mailpit
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"           # web inbox; SMTP (1025) stays internal
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  uploads:
