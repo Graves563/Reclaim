@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.example
+.vscode
+node_modules
+docker-compose.yml
+Dockerfile
+.dockerignore
+README.md
+DEMO_GUIDE.md
+CHANGES.md
+database/
+screenshots/
+src/uploads/*
+!src/uploads/.gitkeep
