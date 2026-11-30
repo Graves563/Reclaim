@@ -5,7 +5,8 @@ Platform Technologies Final Project: Containerized Web Application
 
 > Group No.3: Course & Section: BSIT 2-D
 > Members: TENORIO, FRANCIS JAMES ROTONI, HILOT, BRYAN DATILES, ARTEZUELA, ROGELIO BANDOL, BUSTAMANTE, JIMRICK AVILA, TUPAS III, PURISMO CONSUL
-
+GitHub: https://github.com/Graves563/Reclaim
+Docker Hub: https://hub.docker.com/r/sammano5/reclaim
 ---
 
 ## 1. About the Project
